@@ -1,0 +1,60 @@
+/* Help icon */
+.guideme-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #27272a;
+  background: #202022;
+  color: #fafafa;
+  cursor: pointer;
+}
+.guideme-icon:hover { background: #2a2a2d; }
+
+/* Dark background + center the box */
+.guideme-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+}
+
+/* Centered box */
+.guideme-box {
+  position: relative;
+  width: min(440px, calc(100vw - 32px));
+  max-height: 85vh;
+  overflow-y: auto;
+  background: #161617;
+  color: #fafafa;
+  border: 1px solid #27272a;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+}
+
+.guideme-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: 0;
+  color: #a1a1aa;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.guideme-image {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  background: #0f0f10;
+}
+.guideme-title { margin: 0 0 8px; font-size: 18px; }
+.guideme-text { margin: 0; color: #a1a1aa; font-size: 14px; line-height: 1.5; }
