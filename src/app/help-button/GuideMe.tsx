@@ -1,151 +1,175 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
-import "./GuideMe.css";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, X, Sparkles } from "lucide-react";
 
-interface GuideMeProps {
+export type GuideStep = {
+  target: string;
   title: string;
-  content: string;
-  image?: string; // optional: /help/xxx.png
-  isAdmin?: boolean; // true na Edit button varum
-  onSave?: (newContent: string) => Promise<void> | void; // admin Save click panna
-}
+  description: string;
+};
+
+type GuideMeProps = {
+  steps: GuideStep[];
+  enabled: boolean;
+  onEnabledChange: (enabled: boolean) => void;
+};
 
 export default function GuideMe({
-  title,
-  content,
-  image,
-  isAdmin = false,
-  onSave,
+  steps,
+  enabled,
+  onEnabledChange,
 }: GuideMeProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [text, setText] = useState(content);
-  const [saving, setSaving] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [rect, setRect] = useState<DOMRect | null>(null);
 
-  function openDialog() {
-    setText(content);
-    setIsEditing(false);
-    setIsOpen(true);
-  }
+  const current = steps[stepIndex];
 
-  function closeDialog() {
-    setIsOpen(false);
-    setIsEditing(false);
-  }
+  const finish = useCallback(() => {
+    onEnabledChange(false);
+    setStepIndex(0);
+  }, [onEnabledChange]);
 
-  async function handleSave() {
-    if (!onSave) return;
-    setSaving(true);
-    try {
-      await onSave(text);
-      setIsEditing(false);
-    } catch (error) {
-      console.error("Unable to save guide content:", error);
-      alert("Unable to save. Please try again.");
-    } finally {
-      setSaving(false);
+  const updatePosition = useCallback(() => {
+    if (!enabled || !current) return;
+
+    const element = document.querySelector<HTMLElement>(
+      `[data-guide="${current.target}"]`
+    );
+
+    if (!element) {
+      setRect(null);
+      return;
     }
-  }
 
-  // Esc press panna close aagum
+    setRect(element.getBoundingClientRect());
+  }, [enabled, current]);
+
   useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDialog();
+    if (!enabled || !current) {
+      setRect(null);
+      return;
+    }
+
+    const target = document.querySelector<HTMLElement>(
+      `[data-guide="${current.target}"]`
+    );
+
+    target?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+      inline: "nearest",
+    });
+
+    const timer = window.setTimeout(updatePosition, 400);
+
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen]);
+  }, [enabled, stepIndex, current, updatePosition]);
+
+  useEffect(() => {
+    if (!enabled || !current) return;
+
+    const element = document.querySelector<HTMLElement>(
+      `[data-guide="${current.target}"]`
+    );
+
+    if (!element) return;
+
+    const previous = {
+      position: element.style.position,
+      zIndex: element.style.zIndex,
+      boxShadow: element.style.boxShadow,
+      borderRadius: element.style.borderRadius,
+    };
+
+    element.style.position = "relative";
+    element.style.zIndex = "10002";
+    element.style.borderRadius = "10px";
+    element.style.boxShadow =
+      "0 0 0 4px #22d3d0, 0 0 0 7px rgba(34,211,208,.35)";
+
+    return () => {
+      element.style.position = previous.position;
+      element.style.zIndex = previous.zIndex;
+      element.style.boxShadow = previous.boxShadow;
+      element.style.borderRadius = previous.borderRadius;
+    };
+  }, [enabled, current]);
+
+  if (!enabled || !current) return null;
+
+  const next = () => {
+    if (stepIndex === steps.length - 1) {
+      finish();
+    } else {
+      setStepIndex((value) => value + 1);
+    }
+  };
 
   return (
-    <>
-      {/* Help icon: admin enga venumnaalum place pannalam */}
-      <button
-        type="button"
-        className="guideme-icon"
-        onClick={openDialog}
-        aria-label={`Guide me: ${title}`}
-        title={`Guide me: ${title}`}
-      >
-        ?
-      </button>
+    <div className="guide-layer">
+      <div className="guide-backdrop" />
 
-      {/* Centered box */}
-      {isOpen && (
-        <div className="guideme-overlay" onClick={closeDialog}>
-          <div
-            className="guideme-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="guideme-title"
-            onClick={(e) => e.stopPropagation()}
+      <div className="guide-card">
+        <div className="guide-card-top">
+          <span>
+            <Sparkles size={16} />
+            GUIDE ME
+          </span>
+
+          <button
+            className="guide-close"
+            onClick={finish}
+            aria-label="Exit guide"
           >
-            <div className="guideme-header">
-              <h3 id="guideme-title">{title}</h3>
-              <button
-                type="button"
-                className="guideme-close"
-                onClick={closeDialog}
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
-
-            {isEditing && isAdmin ? (
-              <div className="guideme-editor">
-                <label htmlFor="guideme-content">Enter guide text</label>
-                <textarea
-                  id="guideme-content"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Type the explanation for this feature..."
-                  rows={6}
-                />
-                <div className="guideme-actions">
-                  <button
-                    type="button"
-                    className="guideme-cancel"
-                    onClick={() => {
-                      setText(content);
-                      setIsEditing(false);
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="guideme-save"
-                    onClick={handleSave}
-                    disabled={saving || !text.trim()}
-                  >
-                    {saving ? "Saving..." : "Save"}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="guideme-body">
-                {image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="guideme-image" src={image} alt={title} />
-                )}
-                <p>{content || "No guide information available yet."}</p>
-
-                {isAdmin && (
-                  <button
-                    type="button"
-                    className="guideme-edit"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    Edit text
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+            <X size={18} />
+          </button>
         </div>
-      )}
-    </>
+
+        <p className="guide-count">
+          STEP {stepIndex + 1} OF {steps.length}
+        </p>
+
+        <h3>{current.title}</h3>
+
+        <p className="guide-description">
+          {current.description}
+        </p>
+
+        <div className="guide-progress">
+          <span
+            style={{
+              width: `${((stepIndex + 1) / steps.length) * 100}%`,
+            }}
+          />
+        </div>
+
+        <div className="guide-actions">
+          <button
+            className="button-quiet"
+            onClick={() =>
+              setStepIndex((value) => Math.max(0, value - 1))
+            }
+            disabled={stepIndex === 0}
+          >
+            <ArrowLeft size={15} />
+            Back
+          </button>
+
+          <button className="button-primary" onClick={next}>
+            {stepIndex === steps.length - 1 ? "Finish" : "Next"}
+            <ArrowRight size={15} />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

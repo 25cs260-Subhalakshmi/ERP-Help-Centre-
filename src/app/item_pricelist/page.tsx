@@ -1,523 +1,811 @@
+
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useState } from "react";
+import {
+  Activity, Bell, Box, Building2, ChevronDown, ChevronRight,
+  CircleHelp, ClipboardList, FileText, Filter, Globe,
+  LayoutDashboard, ListFilter, Monitor, MoreHorizontal,
+  Package, RefreshCw, Search, Settings2, ShieldCheck,
+  SlidersHorizontal, Sparkles, Users, Wallet, Webhook, X
+} from "lucide-react";
 
-// ⚠ This path must match YOUR folder + file name exactly (same capital / small letters).
-// Example: src/components/HelpIcon/HelpIcon.tsx  ->  "@/components/HelpIcon/HelpIcon"
-import HelpIcon from "../help-button/HelpIcon";
+import HelpIcon, { HelpCenterDialog } from "../help-button/HelpIcon";
+import GuideMe, { type GuideStep } from "../help-button/GuideMe";
+import VideoDialog, { type UpdateItem } from "../help-button/VideoDialog";
 
-// CSS: NOT imported here any more.
-// common.css is imported once in src/app/layout.tsx:  import "../styles/common.css";
-
-interface PriceItem {
-  name: string;
-  group: string;
-  sku: string;
-  itemClass: string;
-  mrp: string;
-  dealerPrice: string;
-  subDealerPrice: string;
-  purchasePrice: string;
-}
-
-const initialItems: PriceItem[] = [
+const updates: UpdateItem[] = [
   {
-    name: "Flio - Controller - 40A",
-    group: "—",
-    sku: "ITM-00000001",
-    itemClass: "Items",
-    mrp: "Unpriced",
-    dealerPrice: "Unpriced",
-    subDealerPrice: "Unpriced",
-    purchasePrice: "Unpriced",
+    version: "Version 2.4.0",
+    date: "10 Dec 2026",
+    title: "Review sign-in policy requirements",
+    summary: "A guided walkthrough explains how to review policy requirements before changing them.",
+    videoSrc: "",
+    steps: [
+      "Open the relevant ERP page from the left navigation.",
+      "Select the record or policy you want to inspect.",
+      "Review the details and the people or roles affected.",
+      "Save changes only after verifying the information."
+    ]
   },
   {
-    name: "Std | Graphene - 48 V | Charger",
-    group: "Flio Pro V2",
-    sku: "VEH-ZTE-F-X-0D",
-    itemClass: "Vehicle",
-    mrp: "₹51,990.00",
-    dealerPrice: "₹39,990.00",
-    subDealerPrice: "₹42,990.00",
-    purchasePrice: "Unpriced",
-  },
-  {
-    name: "Std | Graphene - 60 V | Charger",
-    group: "Flio Neo",
-    sku: "VEH-ZTE-F-X-09",
-    itemClass: "Vehicle",
-    mrp: "Unpriced",
-    dealerPrice: "Unpriced",
-    subDealerPrice: "Unpriced",
-    purchasePrice: "Unpriced",
-  },
-  {
-    name: "Std | Graphene - 60 V | Charger",
-    group: "Flio Max",
-    sku: "VEH-ZTE-F-X-0J",
-    itemClass: "Vehicle",
-    mrp: "Unpriced",
-    dealerPrice: "Unpriced",
-    subDealerPrice: "Unpriced",
-    purchasePrice: "Unpriced",
-  },
-  {
-    name: "Std | Graphene - 60 V | Charger",
-    group: "Flio Pro V2",
-    sku: "VEH-ZTE-F-X-1E",
-    itemClass: "Vehicle",
-    mrp: "Unpriced",
-    dealerPrice: "Unpriced",
-    subDealerPrice: "Unpriced",
-    purchasePrice: "Unpriced",
-  },
-  ...Array.from({ length: 21 }, (_, i): PriceItem => ({
-    name: "Std | Graphene - 60 V | Charger",
-    group: ["Flio Neo", "Flio Max", "Flio Pro V2"][i % 3],
-    sku: `VEH-ZTE-F-X-${String(i + 20).padStart(2, "0")}`,
-    itemClass: "Vehicle",
-    mrp: "Unpriced",
-    dealerPrice: "Unpriced",
-    subDealerPrice: "Unpriced",
-    purchasePrice: "Unpriced",
-  })),
+    version: "Version 2.3.2",
+    date: "02 Dec 2026",
+    title: "Price list improvements",
+    summary: "Search, filter and inspect shared price values more easily.",
+    videoSrc: "",
+    steps: [
+      "Use the Name or SKU field to find a product.",
+      "Choose Filters to narrow the displayed records.",
+      "Open Price context to understand how prices are calculated."
+    ]
+  }
 ];
 
-const navigation: { name: string; icon: string }[] = [
-  { name: "Organizations", icon: "▦" },
-  { name: "Human Resources", icon: "♙" },
-  { name: "Payouts", icon: "▣" },
-  { name: "Integrations", icon: "⌘" },
-  { name: "Zoho Inventory", icon: "⬡" },
-  { name: "Zoho Books", icon: "▤" },
+const guideSteps: GuideStep[] = [
+  {
+    target: "search",
+    title: "Find a product",
+    description: "Type a product name or its SKU code here. The table will shorten to matching items."
+  },
+  {
+    target: "filters",
+    title: "Filter the price list",
+    description: "Select Filters to show only the records you need, such as vehicles or unpriced items."
+  },
+  {
+    target: "price-context",
+    title: "Understand price context",
+    description: "Open Price context to review how the displayed price fields should be interpreted."
+  },
+  {
+    target: "new-draft",
+    title: "Create a new draft",
+    description: "Select New draft to begin preparing a price-list draft."
+  },
+  {
+    target: "table-options",
+    title: "Customize the table",
+    description: "Use Table options to choose which columns are visible."
+  }
+];
+
+const rows = [
+  {
+    name: "Flio - Controller - 2.5 kW",
+    sku: "VEH-ZTE-F-X-01",
+    type: "Items",
+    mrp: "Unpriced",
+    dealer: "Unpriced",
+    sub: "Unpriced",
+    purchase: "Unpriced",
+    incentive: "—",
+    status: "Active"
+  },
+  {
+    name: "Std | Graphene - 4 kW",
+    sku: "VEH-ZTE-F-X-09",
+    type: "Vehicle",
+    mrp: "₹51,990.00",
+    dealer: "₹39,990.00",
+    sub: "₹42,990.00",
+    purchase: "—",
+    incentive: "10%",
+    status: "Active"
+  },
+  {
+    name: "Std | Graphene - 60 V | Charger",
+    sku: "VEH-ZTE-F-X-10",
+    type: "Vehicle",
+    mrp: "Unpriced",
+    dealer: "Unpriced",
+    sub: "Unpriced",
+    purchase: "—",
+    incentive: "Disabled",
+    status: "Active"
+  },
+  {
+    name: "Flio Neo - Battery Pack",
+    sku: "VEH-ZTE-F-X-11",
+    type: "Vehicle",
+    mrp: "Unpriced",
+    dealer: "Unpriced",
+    sub: "Unpriced",
+    purchase: "Unpriced",
+    incentive: "Disabled",
+    status: "Active"
+  },
+  {
+    name: "Flio - Display Unit",
+    sku: "VEH-ZTE-F-X-12",
+    type: "Vehicle",
+    mrp: "Unpriced",
+    dealer: "Unpriced",
+    sub: "Unpriced",
+    purchase: "Unpriced",
+    incentive: "Disabled",
+    status: "Active"
+  }
 ];
 
 export default function PriceListsPage() {
-  const [items] = useState<PriceItem[]>(initialItems);
-  const [search, setSearch] = useState<string>("");
-  const [activeMenu, setActiveMenu] = useState<string>("Price Lists");
-  const [filter, setFilter] = useState<string>("All");
-  const [rowsPerPage, setRowsPerPage] = useState<number>(50);
-  const [page, setPage] = useState<number>(1);
-  const [showFilters, setShowFilters] = useState<boolean>(false);
-  const [showOptions, setShowOptions] = useState<boolean>(false);
-  const [showContext, setShowContext] = useState<boolean>(false);
-  const [showDraft, setShowDraft] = useState<boolean>(false);
-  const [showChanges, setShowChanges] = useState<boolean>(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("All");
 
-  const filteredItems = useMemo<PriceItem[]>(() => {
-    return items.filter((item) => {
-      const matchesSearch = [item.name, item.group, item.sku, item.itemClass]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase());
+  const [selectedUpdate, setSelectedUpdate] =
+    useState<UpdateItem | null>(null);
 
-      const matchesFilter =
-        filter === "All" ||
-        (filter === "Priced" && item.mrp !== "Unpriced") ||
-        (filter === "Unpriced" && item.mrp === "Unpriced");
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
-      return matchesSearch && matchesFilter;
-    });
-  }, [items, search, filter]);
+  const [guideEnabled, setGuideEnabled] = useState(false);
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [showContext, setShowContext] = useState(false);
+  const [showTableOptions, setShowTableOptions] = useState(false);
+  const [showLanguage, setShowLanguage] = useState(false);
 
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / rowsPerPage));
-
-  const displayedItems = filteredItems.slice(
-    (page - 1) * rowsPerPage,
-    page * rowsPerPage
+  const setGuide = useCallback(
+    (value: boolean) => setGuideEnabled(value),
+    []
   );
 
-  const handleSearch = (value: string): void => {
-    setSearch(value);
-    setPage(1);
-  };
+  const visibleRows = rows.filter(row => {
+    const matchesSearch = `${row.name} ${row.sku}`
+      .toLowerCase()
+      .includes(search.toLowerCase());
 
-  const refreshTable = (): void => {
-    setSearch("");
-    setFilter("All");
-    setPage(1);
-  };
+    const matchesFilter =
+      filter === "All" ||
+      (filter === "Vehicles" && row.type === "Vehicle") ||
+      (filter === "Unpriced" &&
+        [row.mrp, row.dealer, row.sub].includes("Unpriced"));
+
+    return matchesSearch && matchesFilter;
+  });
 
   return (
-    <main className="erp">
-      {/* LEFT SIDEBAR */}
+    <main className="erp-shell">
+
+      {/* SIDEBAR */}
+
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-logo">◎</div>
-          <div>
+          <div className="brand-mark">A</div>
+
+          <div className="brand-details">
             <strong>Ozotec EV</strong>
-            <small>Innovation to Serve Society</small>
+            <span>Innovation to Serve Society</span>
           </div>
-          <span className="brand-arrow">⌃</span>
+
+          <ChevronDown size={17} className="brand-chevron" />
         </div>
 
-        <nav className="navigation">
-          {navigation.map((item) => (
-            <button
-              type="button"
-              className="nav-item"
-              key={item.name}
-              onClick={() => setActiveMenu(item.name)}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              <span>{item.name}</span>
-              <span className="nav-arrow">›</span>
-            </button>
-          ))}
+        <nav className="side-nav">
+          <p className="nav-heading">WORKSPACE</p>
 
-          <div className="nav-heading">
-            <span>⬡</span> Items
-            <span className="nav-arrow">⌄</span>
-          </div>
+          <a className="nav-link" href="#">
+            <LayoutDashboard size={17} />
+            <span>Dashboard</span>
+          </a>
 
-          <div className="sub-navigation">
-            <button
-              type="button"
-              className={activeMenu === "Items" ? "selected" : ""}
-              onClick={() => setActiveMenu("Items")}
-            >
-              ◈ <span>Items</span>
-            </button>
+          <p className="nav-heading">IDENTITY AND ACCESS</p>
 
-            <button
-              type="button"
-              className={activeMenu === "Composite Items" ? "selected" : ""}
-              onClick={() => setActiveMenu("Composite Items")}
-            >
-              ◈ <span>Composite Items</span>
-            </button>
+          <a className="nav-link" href="#">
+            <Users size={17} />
+            <span>People</span>
+            <ChevronRight size={15} />
+          </a>
 
-            <button
-              type="button"
-              className={activeMenu === "Price Lists" ? "selected" : ""}
-              onClick={() => setActiveMenu("Price Lists")}
-            >
-              ◈ <span>Price Lists</span>
-            </button>
-          </div>
+          <a className="nav-link" href="#">
+            <ShieldCheck size={17} />
+            <span>Roles</span>
+            <ChevronRight size={15} />
+          </a>
 
-          {["Inventory", "Purchase", "Sales"].map((name) => (
-            <button
-              type="button"
-              className="nav-item"
-              key={name}
-              onClick={() => setActiveMenu(name)}
-            >
-              <span className="nav-icon">⬡</span>
-              <span>{name}</span>
-              <span className="nav-arrow">›</span>
-            </button>
-          ))}
+          <a className="nav-link" href="#">
+            <ClipboardList size={17} />
+            <span>Invitations and requests</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <FileText size={17} />
+            <span>Account types</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <ShieldCheck size={17} />
+            <span>Login policies</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <Activity size={17} />
+            <span>Conditional access</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <ClipboardList size={17} />
+            <span>Approvals</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <Monitor size={17} />
+            <span>Workspace sessions</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <FileText size={17} />
+            <span>Audit log</span>
+          </a>
+
+          <p className="nav-heading">BUSINESS OPERATIONS</p>
+
+          <a className="nav-link" href="#">
+            <Package size={17} />
+            <span>Products</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <Box size={17} />
+            <span>Orders</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <Building2 size={17} />
+            <span>Dealers</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <Wallet size={17} />
+            <span>Payouts</span>
+          </a>
+
+          <a className="nav-link active" href="#">
+            <ListFilter size={17} />
+            <span>Price Lists</span>
+          </a>
+
+          <a className="nav-link" href="#">
+            <Webhook size={17} />
+            <span>Webhooks</span>
+          </a>
         </nav>
 
-        <div className="profile">
+        <div className="sidebar-user">
           <div className="avatar">AS</div>
-          <div>
+
+          <div className="user-details">
             <strong>Aravinth Saravanan</strong>
-            <small>aravinth@ozotecev.com</small>
+            <span>aravinth@ozotecev.com</span>
           </div>
-          <span>⌃</span>
+
+          <MoreHorizontal size={19} />
         </div>
       </aside>
 
       {/* MAIN CONTENT */}
-      <section className="main-content">
-        {/* TOP HEADER */}
-        <header className="top-header">
-          <button type="button" className="sidebar-toggle">
-            ◧
-          </button>
 
-          <div className="breadcrumb">
+      <section className="main-area">
+
+        <header className="topbar">
+          <div className="breadcrumbs">
             <span>Items</span>
-            <span>›</span>
+            <ChevronRight size={15} />
             <strong>Price Lists</strong>
           </div>
 
-          <div className="header-spacer" />
+          <div className="global-search">
+            <Search size={17} />
+            <span>Search workspace...</span>
+            <kbd>Ctrl / ⌘ K</kbd>
+          </div>
 
-          <input
-            className="workspace-search"
-            placeholder="⌕  Search workspace...       Ctrl / ⌘ K"
-          />
+          <div className="top-actions">
 
-          <button type="button" className="header-icon" title="Notifications">
-            ♧
-          </button>
-          <button type="button" className="header-icon" title="Display">
-            ▣
-          </button>
+            <button
+              className="top-icon"
+              aria-label="Help Centre"
+              title="Help Centre"
+              onClick={() => setHelpOpen(true)}
+            >
+              <CircleHelp size={21} />
+            </button>
 
-          {/* HELP MODULE */}
-          <div className="help-container">
-            <HelpIcon
-              title="Price Lists - Help"
-              content="Learn how to view product prices, search items, apply filters and understand MRP, dealer price and sub-dealer price."
-              isAdmin={false}
-              onSave={async () => {}}
-            />
+            {/* NOTIFICATIONS */}
+
+            <div className="updates-anchor">
+              <button
+                className="top-icon notification"
+                onClick={() => {
+                  setNotificationsOpen(value => !value);
+                  setUpdatesOpen(false);
+                }}
+                aria-label="Notifications"
+                title="Notifications"
+              >
+                <Bell size={19} />
+                <i>5</i>
+              </button>
+
+              {notificationsOpen && (
+                <div className="notifications-popover">
+                  <div className="popover-heading">
+                    <strong>Notifications</strong>
+                    <button onClick={() => setNotificationsOpen(false)}>
+                      <X size={15} />
+                    </button>
+                  </div>
+
+                  <div className="notification-item">
+                    <span className="notification-dot" />
+                    <div>
+                      <strong>Price list activity</strong>
+                      <p>Review the latest shared price information.</p>
+                    </div>
+                  </div>
+
+                  <div className="notification-item">
+                    <span className="notification-dot" />
+                    <div>
+                      <strong>Workspace notification</strong>
+                      <p>Check your recent ERP workspace activity.</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* WHAT'S NEW */}
+
+            <div className="updates-anchor">
+              <button
+                className="whats-new-button"
+                onClick={() => {
+                  setUpdatesOpen(value => !value);
+                  setNotificationsOpen(false);
+                }}
+                aria-label="What's New"
+                title="What's New"
+              >
+                <Sparkles size={19} />
+                <span className="whats-new-dot" />
+              </button>
+
+              {updatesOpen && (
+                <div className="updates-popover">
+                  <div className="popover-heading">
+                    <strong>What&apos;s New</strong>
+                    <button onClick={() => setUpdatesOpen(false)}>
+                      <X size={15} />
+                    </button>
+                  </div>
+
+                  {updates.map(update => (
+                    <button
+                      className="update-entry"
+                      key={update.version}
+                      onClick={() => {
+                        setSelectedUpdate(update);
+                        setUpdatesOpen(false);
+                      }}
+                    >
+                      <span className="new-pill">NEW</span>
+                      <small>{update.date}</small>
+                      <strong>{update.title}</strong>
+                      <span>{update.summary}</span>
+                      <em>▶ Watch video &amp; view steps</em>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              className="top-icon"
+              aria-label="Display settings"
+              title="Display settings"
+            >
+              <Monitor size={19} />
+            </button>
           </div>
         </header>
 
-        {/* PAGE TITLE */}
-        <div className="page-heading">
-          <div className="heading-left">
-            <div className="heading-icon">⬡</div>
+        <div className="page-content">
+
+          <div className="page-title-row">
+            <div className="page-title-icon">
+              <Box size={25} />
+            </div>
+
             <div>
+              <p className="eyebrow">OZOTEC EV · ONE ERP</p>
               <h1>Price Lists</h1>
-              <p>Shared prices · 11/12/2026 · INR</p>
+              <p className="subtitle">Shared prices · 11/12/2026 · INR</p>
+            </div>
+
+            <div className="page-title-actions">
+              <button className="button-secondary">
+                Changes
+              </button>
+
+              <button
+                className="button-primary"
+                data-guide="new-draft"
+              >
+                New draft
+              </button>
             </div>
           </div>
 
-          <div className="heading-actions">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => setShowChanges(!showChanges)}
-            >
-              Changes
-            </button>
+          <section className="table-card">
 
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => setShowDraft(true)}
-            >
-              New draft
-            </button>
-          </div>
-        </div>
+            <div className="toolbar">
 
-        {/* TABLE CONTAINER */}
-        <section className="table-card">
-          {/* TOOLBAR */}
-          <div className="toolbar">
-            <input
-              className="item-search"
-              placeholder="Name or SKU"
-              value={search}
-              onChange={(e) => handleSearch(e.target.value)}
-            />
+              <label className="search-field" data-guide="search">
+                <Search size={17} />
 
-            <button type="button" className="toolbar-button tax-button">
-              ▤ &nbsp; MRP and trade prices include tax
-            </button>
+                <input
+                  value={search}
+                  onChange={event => setSearch(event.target.value)}
+                  placeholder="Name or SKU"
+                />
+              </label>
 
-            <button
-              type="button"
-              className="toolbar-button"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              ⚲ &nbsp; Filters
-            </button>
+              <div className="tax-note">
+                <FileText size={17} />
+                <span>MRP and trade prices include tax</span>
+              </div>
 
-            <button
-              type="button"
-              className="toolbar-button"
-              onClick={refreshTable}
-            >
-              ⟳ &nbsp; Refresh
-            </button>
+              <div className="toolbar-anchor">
+                <button
+                  className="button-secondary"
+                  data-guide="filters"
+                  onClick={() => setShowFilterMenu(value => !value)}
+                >
+                  <Filter size={17} />
+                  Filters
+                </button>
 
-            <select
-              className="filter-select"
-              value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option>All</option>
-              <option>Priced</option>
-              <option>Unpriced</option>
-            </select>
-
-            <button
-              type="button"
-              className="toolbar-button"
-              onClick={() => setShowContext(!showContext)}
-            >
-              ☷ &nbsp; Price context
-            </button>
-
-            <button
-              type="button"
-              className="toolbar-button"
-              onClick={() => setShowOptions(!showOptions)}
-            >
-              ☷ &nbsp; Table options
-            </button>
-          </div>
-
-          {/* EXTRA PANELS */}
-          {showFilters && (
-            <div className="extra-panel">
-              <strong>Filters</strong>
-              <span>Use the dropdown to view all, priced or unpriced items.</span>
-              <button type="button" onClick={() => setShowFilters(false)}>
-                Close
-              </button>
-            </div>
-          )}
-
-          {showContext && (
-            <div className="extra-panel">
-              <strong>Price context</strong>
-              <span>Currency: INR · Price list: Shared prices</span>
-              <button type="button" onClick={() => setShowContext(false)}>
-                Close
-              </button>
-            </div>
-          )}
-
-          {showOptions && (
-            <div className="extra-panel">
-              <strong>Table options</strong>
-              <span>Change how many rows are displayed per page below.</span>
-              <button type="button" onClick={() => setShowOptions(false)}>
-                Close
-              </button>
-            </div>
-          )}
-
-          {showChanges && (
-            <div className="extra-panel">
-              <strong>Price changes</strong>
-              <span>No recent price changes are available in this demo.</span>
-              <button type="button" onClick={() => setShowChanges(false)}>
-                Close
-              </button>
-            </div>
-          )}
-
-          {/* PRICE TABLE */}
-          <div className="table-scroll">
-            <table className="price-table">
-              <thead>
-                <tr>
-                  <th>Product or item ↑</th>
-                  <th>Group or model ↕</th>
-                  <th>SKU ↕</th>
-                  <th>Item class</th>
-                  <th>MRP</th>
-                  <th>Dealer price</th>
-                  <th>Sub-dealer price</th>
-                  <th>Purchase price</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {displayedItems.map((item, index) => (
-                  <tr key={`${item.sku}-${index}`}>
-                    <td className="product-name">{item.name}</td>
-                    <td>{item.group}</td>
-                    <td className="sku">{item.sku}</td>
-                    <td>{item.itemClass}</td>
-                    <td className="price-cell">
-                      {item.mrp}
-                      {item.mrp !== "Unpriced" && <small>Shared</small>}
-                    </td>
-                    <td className="price-cell">
-                      {item.dealerPrice}
-                      {item.dealerPrice !== "Unpriced" && <small>Shared</small>}
-                    </td>
-                    <td className="price-cell">
-                      {item.subDealerPrice}
-                      {item.subDealerPrice !== "Unpriced" && (
-                        <small>Shared</small>
-                      )}
-                    </td>
-                    <td className="price-cell">{item.purchasePrice}</td>
-                  </tr>
-                ))}
-
-                {displayedItems.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className="empty-state">
-                      No matching items found.
-                    </td>
-                  </tr>
+                {showFilterMenu && (
+                  <div className="small-popover">
+                    {["All", "Vehicles", "Unpriced"].map(item => (
+                      <button
+                        className={filter === item ? "selected" : ""}
+                        key={item}
+                        onClick={() => {
+                          setFilter(item);
+                          setShowFilterMenu(false);
+                        }}
+                      >
+                        {item}
+                      </button>
+                    ))}
+                  </div>
                 )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* PAGINATION */}
-          <footer className="table-footer">
-            <span>
-              {filteredItems.length === 0
-                ? "0 items"
-                : `${(page - 1) * rowsPerPage + 1}–${Math.min(
-                    page * rowsPerPage,
-                    filteredItems.length
-                  )} of ${filteredItems.length}`}
-            </span>
-
-            <div className="pagination">
-              <button
-                type="button"
-                onClick={() => setPage(1)}
-                disabled={page === 1}
-              >
-                |‹
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-              >
-                ‹
-              </button>
-
-              <span className="page-number">{page}</span>
+              </div>
 
               <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-              >
-                ›
-              </button>
-              <button
-                type="button"
-                onClick={() => setPage(totalPages)}
-                disabled={page === totalPages}
-              >
-                ›|
-              </button>
-            </div>
-
-            <label className="rows-selector">
-              Rows per page
-              <select
-                value={rowsPerPage}
-                onChange={(e) => {
-                  setRowsPerPage(Number(e.target.value));
-                  setPage(1);
+                className="button-secondary"
+                onClick={() => {
+                  setSearch("");
+                  setFilter("All");
                 }}
               >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-              </select>
-            </label>
-          </footer>
-        </section>
-      </section>
+                <RefreshCw size={17} />
+                Refresh
+              </button>
 
-      {/* NEW DRAFT MODAL */}
-      {showDraft && (
-        <div className="modal-overlay" onClick={() => setShowDraft(false)}>
-          <div className="draft-modal" onClick={(e) => e.stopPropagation()}>
-            <h2>Create new draft</h2>
-            <p>This is a demonstration of the New draft action.</p>
-            <button type="button" onClick={() => setShowDraft(false)}>
-              Close
+              <button
+                className="button-secondary compact-select"
+                onClick={() =>
+                  setFilter(filter === "All" ? "Vehicles" : "All")
+                }
+              >
+                {filter}
+                <ChevronDown size={15} />
+              </button>
+
+              <div className="toolbar-anchor">
+                <button
+                  className="button-secondary"
+                  data-guide="price-context"
+                  onClick={() => setShowContext(value => !value)}
+                >
+                  <SlidersHorizontal size={17} />
+                  Price context
+                </button>
+
+                {showContext && (
+                  <div className="context-popover">
+                    <strong>Price context</strong>
+                    <p>
+                      MRP and trade prices include applicable tax.
+                      Shared values are the currently published prices.
+                    </p>
+                    <p>
+                      Unpriced means no value has been configured for
+                      that price field.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+            </div>
+
+            <div className="table-options-row">
+              <button
+                className="button-secondary"
+                data-guide="table-options"
+                onClick={() => setShowTableOptions(value => !value)}
+              >
+                <Settings2 size={17} />
+                Table options
+              </button>
+
+              {showTableOptions && (
+                <span className="table-options-note">
+                  All available columns are currently displayed in this
+                  prototype.
+                </span>
+              )}
+            </div>
+
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>
+                      <HelpIcon
+                        term="Product or item"
+                        explanation="The product or catalogue item to which this price record belongs."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="Item class"
+                        explanation="The category used to group the item, such as Vehicle."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="MRP"
+                        explanation="Maximum Retail Price: the maximum price intended for retail sale."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="Dealer price"
+                        explanation="The price at which our dealers buy from us."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="Sub-dealer price"
+                        explanation="The price applicable when a sub-dealer purchases through a dealer."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="Purchase price"
+                        explanation="What we pay our supplier for this item."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="Installation Charges"
+                        explanation="The configured charge for installing this product."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="Sales incentive"
+                        explanation="An incentive amount or percentage associated with a sale."
+                      />
+                    </th>
+
+                    <th>
+                      <HelpIcon
+                        term="Status"
+                        explanation="Indicates whether this price record is active or disabled."
+                      />
+                    </th>
+
+                    <th></th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {visibleRows.map(row => (
+                    <tr key={row.sku}>
+                      <td>
+                        <strong>{row.name}</strong>
+                        <small className="sku">
+                          <HelpIcon
+                            term={row.sku}
+                            explanation="SKU means Stock Keeping Unit. It is a unique identification code used to identify and track a product in the inventory."
+                          />
+                        </small>
+                      </td>
+
+                      <td>{row.type}</td>
+
+                      <td>
+                        <span className={row.mrp === "Unpriced" ? "unpriced" : "price"}>
+                          {row.mrp === "Unpriced" ? (
+                            <HelpIcon
+                              term="Unpriced"
+                              explanation="No price has been configured for this particular price field."
+                            />
+                          ) : row.mrp}
+                        </span>
+                        {row.mrp !== "Unpriced" && (
+                          <small className="shared">
+                            <HelpIcon
+                              term="Shared"
+                              explanation="This is the currently published price value available to the relevant ERP users."
+                            />
+                          </small>
+                        )}
+                      </td>
+
+                      <td>
+                        <span className={row.dealer === "Unpriced" ? "unpriced" : "price"}>
+                          {row.dealer === "Unpriced" ? (
+                            <HelpIcon
+                              term="Unpriced"
+                              explanation="No dealer price has been configured for this product."
+                            />
+                          ) : row.dealer}
+                        </span>
+                        {row.dealer !== "Unpriced" && (
+                          <small className="shared">Shared</small>
+                        )}
+                      </td>
+
+                      <td>
+                        <span className={row.sub === "Unpriced" ? "unpriced" : "price"}>
+                          {row.sub === "Unpriced" ? (
+                            <HelpIcon
+                              term="Unpriced"
+                              explanation="No sub-dealer price has been configured for this product."
+                            />
+                          ) : row.sub}
+                        </span>
+                        {row.sub !== "Unpriced" && (
+                          <small className="shared">Shared</small>
+                        )}
+                      </td>
+
+                      <td>
+                        {row.purchase === "Unpriced" ? (
+                          <HelpIcon
+                            term="Unpriced"
+                            explanation="No purchase price has been configured for this product."
+                          />
+                        ) : row.purchase}
+                      </td>
+
+                      <td>
+                        <HelpIcon
+                          term="Unpriced"
+                          explanation="No installation charge has been configured for this product."
+                        />
+                      </td>
+
+                      <td>
+                        <span className={row.incentive === "Disabled" ? "disabled-pill" : "price"}>
+                          {row.incentive === "—" ? (
+                            "—"
+                          ) : (
+                            <HelpIcon
+                              term={row.incentive}
+                              explanation={
+                                row.incentive === "Disabled"
+                                  ? "The sales incentive is currently disabled for this product."
+                                  : "This is the configured sales incentive percentage associated with this product."
+                              }
+                            />
+                          )}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span className="status-pill">
+                          ● {row.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <button className="actions-pill">
+                          Actions
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {visibleRows.length === 0 && (
+                    <tr>
+                      <td colSpan={10} className="empty-state">
+                        No matching products found.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <footer className="table-footer">
+              <span>
+                1–{visibleRows.length} of {visibleRows.length}
+              </span>
+
+              <span>
+                Rows per page&nbsp; <strong>50⌄</strong>
+              </span>
+            </footer>
+
+          </section>
+        </div>
+
+        {/* LANGUAGE */}
+
+        <button
+          className="language-button"
+          onClick={() => setShowLanguage(value => !value)}
+        >
+          <Globe size={17} />
+          English
+          <ChevronDown size={14} />
+        </button>
+
+        {showLanguage && (
+          <div className="language-menu">
+            <button onClick={() => setShowLanguage(false)}>
+              English
+            </button>
+            <button onClick={() => setShowLanguage(false)}>
+              தமிழ்
             </button>
           </div>
-        </div>
-      )}
+        )}
+
+      </section>
+
+      {/* HELP AND GUIDE */}
+
+      <div className="help-controls">
+        <button
+          className={`guide-toggle ${guideEnabled ? "guide-active" : ""}`}
+          onClick={() => setGuideEnabled(value => !value)}
+        >
+          <Sparkles size={17} />
+          {guideEnabled ? "Guide Me: On" : "Guide Me: Off"}
+        </button>
+      </div>
+
+      <GuideMe
+        steps={guideSteps}
+        enabled={guideEnabled}
+        onEnabledChange={setGuide}
+      />
+
+      <HelpCenterDialog
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
+
+      <VideoDialog
+        update={selectedUpdate}
+        onClose={() => setSelectedUpdate(null)}
+      />
+
     </main>
   );
 }
