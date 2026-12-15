@@ -726,9 +726,8 @@ td strong {
 
 .unpriced {
   color: #a2b0be;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 4px;
+  text-decoration: none;
+  
 }
 
 .shared {
@@ -824,9 +823,8 @@ td strong {
 
 .help-term-label {
   cursor: help;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 4px;
+  text-decoration: none;
+  
 }
 
 .help-tooltip-fixed {
@@ -1905,4 +1903,36 @@ td strong {
     width: calc(100% - 64px);
     margin-left: 64px;
   }
+}
+
+/* REMOVE UNDERLINE FROM ITEM NAMES IN PRICE LIST */
+
+.table-card .help-term-label,
+.table-card .help-term-label *,
+.table-card .help-wrap,
+.table-card .help-wrap *,
+.table-card td span,
+.table-card td a,
+.table-card td abbr,
+.table-card td [title],
+.table-card td [data-tooltip] {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+  text-decoration-style: none !important;
+  border-bottom: none !important;
+  background-image: none !important;
+}
+
+/* Remove dotted underline on hover */
+.table-card .help-term-label:hover,
+.table-card .help-wrap:hover,
+.table-card td span:hover {
+  text-decoration: none !important;
+  border-bottom: none !important;
+}
+
+/* Preserve normal item name appearance */
+.table-card .help-term-label {
+  cursor: default !important;
+  border-bottom: 0 !important;
 }

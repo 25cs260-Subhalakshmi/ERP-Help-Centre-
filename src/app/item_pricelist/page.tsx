@@ -393,7 +393,7 @@ export default function PriceListsPage() {
                       <small>{update.date}</small>
                       <strong>{update.title}</strong>
                       <span>{update.summary}</span>
-                      <em>▶ Watch video &amp; view steps</em>
+                      <em>▶ Watch video</em>
                     </button>
                   ))}
                 </div>

@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { X, PlayCircle, ClipboardList } from "lucide-react";
+import { X, PlayCircle } from "lucide-react";
 
 export type UpdateItem = {
   version: string;
@@ -73,6 +73,8 @@ export default function VideoDialog({
           </button>
         </header>
 
+        {/* VIDEO PLAYER ONLY */}
+
         <div className="video-frame">
           {update.videoSrc ? (
             <video
@@ -97,31 +99,6 @@ export default function VideoDialog({
           )}
         </div>
 
-        <p className="video-caption">
-          Watch the walkthrough and follow the instructions below.
-        </p>
-
-        <div className="instruction-section">
-          <h3>
-            <ClipboardList size={18} />
-            How to use this update
-          </h3>
-
-          <ol className="instruction-steps">
-            {update.steps.map((step, index) => (
-              <li key={`${update.version}-${index}`}>
-                <span>{index + 1}</span>
-                {step}
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="video-dialog-footer">
-          <button className="button-primary" onClick={onClose}>
-            Got it
-          </button>
-        </div>
       </section>
     </div>
   );
