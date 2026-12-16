@@ -40,6 +40,11 @@ export default function VideoDialog({
 
   if (!update) return null;
 
+  // Use the default video when no videoSrc is provided
+  const videoSource =
+    update.videoSrc ||
+    "/videos/ozotec_login_policies_new_update_demo.mp4";
+
   return (
     <div
       className="dialog-backdrop"
@@ -73,30 +78,22 @@ export default function VideoDialog({
           </button>
         </header>
 
-        {/* VIDEO PLAYER ONLY */}
+        {/* VIDEO PLAYER */}
 
         <div className="video-frame">
-          {update.videoSrc ? (
-            <video
-              controls
-              preload="metadata"
-              className="instruction-video"
-            >
-              <source src={update.videoSrc} type="video/mp4" />
-              Your browser does not support embedded videos.
-            </video>
-          ) : (
-            <div className="video-placeholder">
-              <PlayCircle size={54} />
-
-              <strong>Instruction video goes here</strong>
-
-              <span>
-                Add your MP4 file under public/videos/ and configure
-                the videoSrc property.
-              </span>
-            </div>
-          )}
+          <video
+            key={videoSource}
+            controls
+            playsInline
+            preload="metadata"
+            className="instruction-video"
+          >
+            <source
+              src={videoSource}
+              type="video/mp4"
+            />
+            Your browser does not support embedded videos.
+          </video>
         </div>
 
       </section>
